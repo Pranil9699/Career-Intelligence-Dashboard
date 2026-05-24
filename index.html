@@ -100,6 +100,9 @@
 
     <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
 
+    <!-- Global Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
     <nav class="bg-dark text-white sticky top-0 z-50 shadow-md no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
@@ -233,7 +236,7 @@
                     <p class="text-slate-400 text-xs mt-3 animate-pulse">Gemini is searching live career opportunities in India...</p>
                 </div>
 
-                <div id="job-error" class="hidden bg-red-900/30 border border-red-500 text-red-200 rounded-lg p-4 text-sm"></div>
+                <div id="job-error" class="hidden bg-red-950/50 border border-red-500/60 text-red-200 rounded-lg p-5"></div>
 
                 <div id="job-results" class="hidden space-y-4">
                     <h4 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Live Positions Evaluated For You:</h4>
@@ -263,7 +266,7 @@
                     <p class="text-slate-400 text-xs mt-3">Synthesizing full-stack qualifications for alignment...</p>
                 </div>
 
-                <div id="pitch-error" class="hidden bg-red-900/30 border border-red-500 text-red-200 rounded-lg p-4 text-sm"></div>
+                <div id="pitch-error" class="hidden bg-red-950/50 border border-red-500/60 text-red-200 rounded-lg p-5"></div>
 
                 <div id="pitch-result-container" class="hidden bg-slate-800 rounded-lg p-5 border border-slate-700 relative">
                     <button onclick="copyToClipboard('pitch-output')" class="absolute top-4 right-4 bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded text-xs transition-colors">Copy Text</button>
@@ -286,7 +289,7 @@
                     <p class="text-slate-400 text-xs mt-3">Drafting interview challenge based on profile...</p>
                 </div>
 
-                <div id="interview-error" class="hidden bg-red-900/30 border border-red-500 text-red-200 rounded-lg p-4 text-sm"></div>
+                <div id="interview-error" class="hidden bg-red-950/50 border border-red-500/60 text-red-200 rounded-lg p-5"></div>
 
                 <div id="interview-active" class="hidden space-y-4">
                     <div class="bg-slate-800/80 p-4 rounded-lg border border-slate-700">
@@ -486,6 +489,48 @@
             Skills: Core Java, JavaScript, C, C++, Python, Spring Boot, Spring Security, Servlets, JSP, REST APIs, JWT, React.js, Tailwind CSS, MySQL, PostgreSQL, MongoDB, Git.
         `;
 
+        function showNotification(message, isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `p-4 rounded-lg shadow-lg text-white pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0 flex items-center gap-3 text-sm max-w-sm ${isError ? 'bg-red-600' : 'bg-slate-800'}`;
+            
+            toast.innerHTML = `
+                <span>${isError ? '⚠️' : 'ℹ️'}</span>
+                <span class="flex-1">${message}</span>
+                <button class="font-bold hover:text-slate-200 pl-2 focus:outline-none">×</button>
+            `;
+
+            toast.querySelector('button').onclick = () => {
+                toast.remove();
+            };
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function cleanAndParseJSON(text) {
+            if (!text) return null;
+            let clean = text.trim();
+            if (clean.startsWith("```")) {
+                const firstNewline = clean.indexOf("\n");
+                const lastBackticks = clean.lastIndexOf("```");
+                if (firstNewline !== -1 && lastBackticks !== -1 && lastBackticks > firstNewline) {
+                    clean = clean.substring(firstNewline + 1, lastBackticks).trim();
+                }
+            }
+            if (clean.startsWith("json")) {
+                clean = clean.substring(4).trim();
+            }
+            return JSON.parse(clean);
+        }
+
         function switchTab(tabName) {
             document.querySelectorAll('.tab-content').forEach(el => {
                 el.classList.add('hidden');
@@ -521,7 +566,8 @@
             try {
                 const response = await fetch(url, options);
                 if (!response.ok) {
-                    throw new Error(`Gemini API responded with status ${response.status}`);
+                    const errBody = await response.text().catch(() => "Unknown network error");
+                    throw new Error(`API Status ${response.status}: ${errBody}`);
                 }
                 return await response.json();
             } catch (error) {
@@ -547,45 +593,30 @@
             container.innerHTML = "";
             sourcesList.innerHTML = "";
 
-            const prompt = `Search live job postings for "Java Full Stack Developer" or "Java Developer" or "Spring Boot React Developer" in ${location}, India. Give me exactly three real or highly likely currently open job positions with complete details. For each job, explain how well Pranil Takawane matches based on his resume skills (such as his Spring Boot/React experience and projects like MindMagic AI, RentLappy). Formulate the response as a strict JSON array of objects, where each object has these exact keys: "company", "role", "requirements", "matchAnalysis" (a paragraph detailing Pranil's alignment), "matchScore" (an integer from 0 to 100). Do not include markdown wraps or anything other than valid JSON.`;
+            const prompt = `Perform a live search for "Java Full Stack Developer", "Java Developer", or "Spring Boot React Developer" positions currently open in ${location}, India. Give me exactly three matching job openings.
+            Return the result ONLY as a raw, single JSON object containing a "jobs" array. Every job object MUST have these keys: "company", "role", "requirements", "matchAnalysis" (evaluation matching Pranil's skills), and "matchScore" (integer 0-100). Do not use conversational prefaces or wrapping text. Format of output:
+            { "jobs": [ { "company": "Example Tech", "role": "Full Stack Dev", "requirements": "Java, React", "matchAnalysis": "Pranil fits because...", "matchScore": 85 } ] }`;
 
             const payload = {
                 contents: [
                     { parts: [{ text: prompt }] }
                 ],
                 systemInstruction: {
-                    parts: [{ text: `You are Pranil Takawane's AI Career Assistant. You use grounded google search parameters to output real jobs and match metrics. Profile context: ${pranilContext}` }]
+                    parts: [{ text: `You are Pranil Takawane's AI Job Hunting Assistant. You use live search parameters to yield real listings. Profile: ${pranilContext}` }]
                 },
-                tools: [{ "google_search": {} }],
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            jobs: {
-                                type: "ARRAY",
-                                items: {
-                                    type: "OBJECT",
-                                    properties: {
-                                        company: { type: "STRING" },
-                                        role: { type: "STRING" },
-                                        requirements: { type: "STRING" },
-                                        matchAnalysis: { type: "STRING" },
-                                        matchScore: { type: "INTEGER" }
-                                    },
-                                    required: ["company", "role", "requirements", "matchAnalysis", "matchScore"]
-                                }
-                            }
-                        },
-                        required: ["jobs"]
-                    }
-                }
+                tools: [{ "google_search": {} }]
             };
 
             try {
                 const data = await fetchGeminiWithRetry(payload);
                 const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-                const resultObj = JSON.parse(candidateText);
+                
+                let resultObj;
+                try {
+                    resultObj = cleanAndParseJSON(candidateText);
+                } catch (parseError) {
+                    throw new Error("Unable to parse API response. The search engine yielded complex unstructured records. Please try searching again.");
+                }
                 
                 if (resultObj && resultObj.jobs && resultObj.jobs.length > 0) {
                     resultObj.jobs.forEach(job => {
@@ -629,13 +660,24 @@
                     }
 
                     resultsDiv.classList.remove('hidden');
+                    showNotification("Live jobs matched successfully!");
                 } else {
-                    throw new Error("No structured jobs found inside response object.");
+                    throw new Error("No structured listings returned by the engine.");
                 }
             } catch (err) {
-                errorDiv.textContent = "Unable to process live jobs at this second. Please try again in a few moments.";
+                errorDiv.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <span class="text-xl">⚠️</span>
+                        <div>
+                            <h4 class="font-bold text-white mb-1">Search Pipeline Notice</h4>
+                            <p class="text-xs text-slate-300 leading-relaxed mb-3">The model generated unstructured text or encountered a connection timeout. Details: "${err.message || err}"</p>
+                            <button onclick="triggerJobSearch()" class="px-3 py-1 bg-white hover:bg-slate-100 text-slate-900 font-bold rounded text-xs transition-colors">Retry Query</button>
+                        </div>
+                    </div>
+                `;
                 errorDiv.classList.remove('hidden');
-            } finally {
+                showNotification("Job search failed. See details below.", true);
+            } {
                 loading.classList.add('hidden');
             }
         }
@@ -648,8 +690,7 @@
             const errorDiv = document.getElementById('pitch-error');
 
             if (!jdText.trim()) {
-                errorDiv.textContent = "Please input a target job description or requirements summary to match.";
-                errorDiv.classList.remove('hidden');
+                showNotification("Please paste a Job Description first.", true);
                 return;
             }
 
@@ -675,12 +716,22 @@
                 if (generatedLetter) {
                     output.textContent = generatedLetter.trim();
                     container.classList.remove('hidden');
+                    showNotification("Tailored cover letter created!");
                 } else {
-                    throw new Error("No response string fetched.");
+                    throw new Error("No response returned from the model.");
                 }
             } catch (err) {
-                errorDiv.textContent = "Unable to customize your resume/cover letter right now. Please attempt in a bit.";
+                errorDiv.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <span class="text-xl">⚠️</span>
+                        <div>
+                            <h4 class="font-bold text-white mb-1">Cover Letter Generator Issue</h4>
+                            <p class="text-xs text-slate-300 mb-2">${err.message || err}</p>
+                        </div>
+                    </div>
+                `;
                 errorDiv.classList.remove('hidden');
+                showNotification("Generation failed.", true);
             } finally {
                 loading.classList.add('hidden');
             }
@@ -720,11 +771,20 @@
                     activeInterviewQuestion = questionText.trim();
                     questionElement.textContent = activeInterviewQuestion;
                     activeScreen.classList.remove('hidden');
+                    showNotification("New mock interview question ready!");
                 } else {
                     throw new Error("Question response stream failed.");
                 }
             } catch (err) {
-                errorDiv.textContent = "Failed to initiate mock session. Please reload or retry.";
+                errorDiv.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <span class="text-xl">⚠️</span>
+                        <div>
+                            <h4 class="font-bold text-white mb-1">Interview Engine Notice</h4>
+                            <p class="text-xs text-slate-300 mb-2">${err.message || err}</p>
+                        </div>
+                    </div>
+                `;
                 errorDiv.classList.remove('hidden');
                 startScreen.classList.remove('hidden');
             } finally {
@@ -741,7 +801,7 @@
             const userAnswer = document.getElementById('interview-answer').value;
 
             if (!userAnswer.trim()) {
-                alert("Please write a short answer first to analyze!");
+                showNotification("Please write an answer before submitting.", true);
                 return;
             }
 
@@ -766,11 +826,20 @@
                 if (evalResponse) {
                     evaluationText.innerHTML = evalResponse.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
                     resultScreen.classList.remove('hidden');
+                    showNotification("Evaluation feedback compiled!");
                 } else {
                     throw new Error("Evaluation feedback failed.");
                 }
             } catch (err) {
-                errorDiv.textContent = "Error conducting evaluation. Please try submitting again.";
+                errorDiv.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <span class="text-xl">⚠️</span>
+                        <div>
+                            <h4 class="font-bold text-white mb-1">Evaluation Pipeline Issue</h4>
+                            <p class="text-xs text-slate-300 mb-2">${err.message || err}</p>
+                        </div>
+                    </div>
+                `;
                 errorDiv.classList.remove('hidden');
                 activeScreen.classList.remove('hidden');
             } finally {
@@ -786,7 +855,7 @@
             dummyTextArea.select();
             document.execCommand("copy");
             document.body.removeChild(dummyTextArea);
-            alert("Copied to clipboard!");
+            showNotification("Copied cover letter to clipboard!");
         }
 
         document.addEventListener("DOMContentLoaded", function() {
