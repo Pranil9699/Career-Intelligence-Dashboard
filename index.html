@@ -100,27 +100,31 @@
 
     <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
 
-    <!-- Global Toast Notification Banner -->
     <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
     <nav class="bg-dark text-white sticky top-0 z-50 shadow-md no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 md:py-0 md:h-20 gap-3 md:gap-0">
                 <div class="flex items-center space-x-2">
                     <span class="text-2xl">&#128187;</span> 
                     <span class="font-bold text-xl tracking-tight">Pranil Takawane</span>
                 </div>
-                <div class="hidden md:flex items-baseline space-x-4">
-                    <a href="#summary" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">Summary</a>
-                    <a href="#market" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">Job Market</a>
-                    <a href="#ai-suite" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">✨ AI Career Suite</a>
-                    <a href="#portfolio" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">Portfolio</a>
-                    <a href="#education" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">Education</a>
-                </div>
-                <div>
-                    <button onclick="window.print()" class="bg-brand-500 hover:bg-brand-700 text-white font-bold py-2 px-4 rounded shadow transition-colors duration-200 flex items-center gap-2 text-sm">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="hidden lg:flex items-baseline space-x-4 text-sm font-medium">
+                        <a href="#summary" class="hover:bg-slate-700 px-2 py-1 rounded">Summary</a>
+                        <a href="#market" class="hover:bg-slate-700 px-2 py-1 rounded">Job Market</a>
+                        <a href="#ai-suite" class="hover:bg-slate-700 px-2 py-1 rounded">✨ AI Suite</a>
+                        <a href="#portfolio" class="hover:bg-slate-700 px-2 py-1 rounded">Portfolio</a>
+                    </div>
+                    
+                    <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                        <span class="text-xs text-slate-400 font-semibold">Gemini Key:</span>
+                        <input type="password" id="user-api-key" value="AIzaSyCCN960NyqvMPEB23-woQGqPbU0qYvyCpQ" class="bg-transparent text-xs text-white focus:outline-none w-32 font-mono" placeholder="Injected Key Active">
+                    </div>
+
+                    <button onclick="window.print()" class="bg-brand-500 hover:bg-brand-700 text-white font-bold py-1.5 px-3 rounded shadow transition-colors duration-200 flex items-center gap-1.5 text-xs">
                         <span>&#128424;</span> 
-                        Save as PDF
+                        Save PDF
                     </button>
                 </div>
             </div>
@@ -489,6 +493,15 @@
             Skills: Core Java, JavaScript, C, C++, Python, Spring Boot, Spring Security, Servlets, JSP, REST APIs, JWT, React.js, Tailwind CSS, MySQL, PostgreSQL, MongoDB, Git.
         `;
 
+        function getActiveKey() {
+            const runtimeKey = apiKey;
+            if (runtimeKey && runtimeKey.trim() !== "") {
+                return runtimeKey;
+            }
+            const userKeyInput = document.getElementById('user-api-key').value;
+            return userKeyInput ? userKeyInput.trim() : "";
+        }
+
         function showNotification(message, isError = false) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -554,7 +567,11 @@
         }
 
         async function fetchGeminiWithRetry(payload, retries = 5, delay = 1000) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${apiKey}`;
+            const currentKey = getActiveKey();
+            if (!currentKey) {
+                throw new Error("No active API Key found. Please enter a valid Gemini Key in the header inputs.");
+            }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${currentKey}`;
             const options = {
                 method: "POST",
                 headers: {
@@ -670,14 +687,14 @@
                         <span class="text-xl">⚠️</span>
                         <div>
                             <h4 class="font-bold text-white mb-1">Search Pipeline Notice</h4>
-                            <p class="text-xs text-slate-300 leading-relaxed mb-3">The model generated unstructured text or encountered a connection timeout. Details: "${err.message || err}"</p>
+                            <p class="text-xs text-slate-300 leading-relaxed mb-3">Details: "${err.message || err}"</p>
                             <button onclick="triggerJobSearch()" class="px-3 py-1 bg-white hover:bg-slate-100 text-slate-900 font-bold rounded text-xs transition-colors">Retry Query</button>
                         </div>
                     </div>
                 `;
                 errorDiv.classList.remove('hidden');
                 showNotification("Job search failed. See details below.", true);
-            } {
+            } finally {
                 loading.classList.add('hidden');
             }
         }
