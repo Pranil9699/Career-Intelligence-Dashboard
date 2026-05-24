@@ -103,7 +103,7 @@
     <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
     <nav class="bg-dark text-white sticky top-0 z-50 shadow-md no-print">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 font-sans">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 md:py-0 md:h-20 gap-3 md:gap-0">
                 <div class="flex items-center space-x-2">
                     <span class="text-2xl">&#128187;</span> 
@@ -119,7 +119,7 @@
                     
                     <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
                         <span class="text-xs text-slate-400 font-semibold">Gemini Key:</span>
-                        <input type="password" id="user-api-key" value="AIzaSyCCN960NyqvMPEB23-woQGqPbU0qYvyCpQ" class="bg-transparent text-xs text-white focus:outline-none w-32 font-mono" placeholder="Injected Key Active">
+                        <input type="password" id="user-api-key" value="AIzaSyCCN960NyqvMPEB23-woQGqPbU0qYvyCpQ" class="bg-transparent text-xs text-white focus:outline-none w-48 font-mono" placeholder="Active Key Verified">
                     </div>
 
                     <button onclick="window.print()" class="bg-brand-500 hover:bg-brand-700 text-white font-bold py-1.5 px-3 rounded shadow transition-colors duration-200 flex items-center gap-1.5 text-xs">
@@ -202,7 +202,7 @@
                     <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-2">
                         <span>✨</span> AI Career Suite
                     </h2>
-                    <p class="text-slate-400 text-sm mt-1">Real-time professional search and preparation tools integrated using Gemini AI</p>
+                    <p class="text-slate-400 text-sm mt-1 font-mono">Dynamic AI Model Auto-Fallback Engine Active</p>
                 </div>
                 <div class="mt-4 md:mt-0 flex gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700">
                     <button onclick="switchAiTab('job')" id="ai-tab-job" class="text-xs px-3 py-1.5 rounded-md font-medium bg-brand-500 text-white transition-all">✨ Live Job Hunter</button>
@@ -237,15 +237,18 @@
 
                 <div id="job-loading" class="hidden flex flex-col items-center justify-center py-12">
                     <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-500"></div>
-                    <p class="text-slate-400 text-xs mt-3 animate-pulse">Gemini is searching live career opportunities in India...</p>
+                    <p class="text-slate-400 text-xs mt-3 animate-pulse">Running live internet search pipeline...</p>
                 </div>
 
                 <div id="job-error" class="hidden bg-red-950/50 border border-red-500/60 text-red-200 rounded-lg p-5"></div>
 
                 <div id="job-results" class="hidden space-y-4">
-                    <h4 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Live Positions Evaluated For You:</h4>
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Live Positions Evaluated For You:</h4>
+                        <span id="job-engine-info" class="text-[10px] font-mono text-slate-500 bg-slate-800 px-2 py-0.5 rounded border border-slate-700"></span>
+                    </div>
                     <div id="job-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-                    <div class="bg-slate-800/40 border border-slate-700/80 rounded-lg p-4 mt-4">
+                    <div id="job-sources-box" class="bg-slate-800/40 border border-slate-700/80 rounded-lg p-4 mt-4 hidden">
                         <h5 class="text-xs font-bold text-slate-300 uppercase mb-2">Sources Found On Grounded Search:</h5>
                         <ul id="job-sources" class="text-xs text-slate-400 space-y-1 list-disc pl-4"></ul>
                     </div>
@@ -259,7 +262,8 @@
                     <textarea id="target-jd" rows="5" class="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 focus:outline-none focus:border-brand-500 text-sm" placeholder="Paste the job requirements or description here..."></textarea>
                 </div>
 
-                <div class="flex justify-end">
+                <div class="flex justify-between items-center">
+                    <span id="pitch-engine-info" class="text-[10px] font-mono text-slate-500"></span>
                     <button onclick="generateCustomPitch()" class="bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 px-6 rounded-lg flex items-center gap-2 shadow-md transition-all">
                         <span>✨</span> Craft Cover Letter
                     </button>
@@ -318,7 +322,10 @@
                 </div>
 
                 <div id="interview-result" class="hidden bg-slate-800 rounded-lg p-5 border border-slate-700 space-y-4">
-                    <h4 class="text-sm font-semibold text-slate-300 uppercase tracking-wider border-b border-slate-700 pb-2">Feedback & Analysis:</h4>
+                    <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                        <h4 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Feedback & Analysis:</h4>
+                        <span id="interview-engine-info" class="text-[10px] font-mono text-slate-500"></span>
+                    </div>
                     <div id="evaluation-text" class="text-sm text-slate-200 leading-relaxed space-y-2 whitespace-pre-wrap font-sans"></div>
                     <div class="flex justify-end pt-2">
                         <button onclick="startInterview()" class="bg-brand-500 hover:bg-brand-600 text-white font-semibold py-2 px-4 rounded-md text-xs">
@@ -470,7 +477,14 @@
 
     <script>
         const apiKey = "";
-        const targetModel = "gemini-2.5-flash-preview-09-2025";
+        
+        const modelsToTry = [
+            "gemini-2.5-flash",
+            "gemini-1.5-flash",
+            "gemini-1.5-pro",
+            "gemini-2.5-flash-preview-09-2025"
+        ];
+
         let activeInterviewQuestion = "";
 
         const pranilContext = `
@@ -566,32 +580,72 @@
             document.getElementById(`ai-tab-${tabName}`).className = "text-xs px-3 py-1.5 rounded-md font-medium bg-brand-500 text-white transition-all";
         }
 
-        async function fetchGeminiWithRetry(payload, retries = 5, delay = 1000) {
+        async function fetchGeminiWithRetry(payload, modelIndex = 0, tryWithoutTools = false, retryCount = 0) {
             const currentKey = getActiveKey();
             if (!currentKey) {
-                throw new Error("No active API Key found. Please enter a valid Gemini Key in the header inputs.");
+                throw new Error("No active API Key found. Please make sure the Gemini Key is entered in the navigation bar.");
             }
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${currentKey}`;
+
+            const modelName = modelsToTry[modelIndex];
+            if (!modelName) {
+                throw new Error("All supported Gemini models were tried, but none were accepted by your API key. Please verify your billing/subscription status on Google AI Studio.");
+            }
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${currentKey}`;
+            
+            const activePayload = JSON.parse(JSON.stringify(payload));
+            if (tryWithoutTools && activePayload.tools) {
+                delete activePayload.tools;
+            }
+
             const options = {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(activePayload)
             };
 
             try {
                 const response = await fetch(url, options);
                 if (!response.ok) {
-                    const errBody = await response.text().catch(() => "Unknown network error");
-                    throw new Error(`API Status ${response.status}: ${errBody}`);
+                    const errText = await response.text().catch(() => "");
+                    let errObj = {};
+                    try { errObj = JSON.parse(errText); } catch(e) {}
+                    
+                    const errMsg = errObj.error?.message || errText || "";
+                    const errCode = response.status;
+
+                    if (errCode === 404 || errMsg.includes("not found") || errMsg.includes("not supported for generateContent")) {
+                        return fetchGeminiWithRetry(payload, modelIndex + 1, tryWithoutTools, 0);
+                    }
+
+                    if (!tryWithoutTools && (errMsg.includes("tool") || errMsg.includes("search") || errCode === 400 || errMsg.includes("unregistered callers"))) {
+                        return fetchGeminiWithRetry(payload, modelIndex, true, 0);
+                    }
+
+                    if (retryCount < 5) {
+                        const delays = [1000, 2000, 4000, 8000, 16000];
+                        await new Promise(resolve => setTimeout(resolve, delays[retryCount]));
+                        return fetchGeminiWithRetry(payload, modelIndex, tryWithoutTools, retryCount + 1);
+                    }
+
+                    throw new Error(`API Status ${errCode}: ${errMsg}`);
                 }
-                return await response.json();
+                
+                const data = await response.json();
+                return { data, modelUsed: modelName, searchUsed: !tryWithoutTools && !!payload.tools };
             } catch (error) {
-                if (retries > 0) {
-                    await new Promise(resolve => setTimeout(resolve, delay));
-                    return fetchGeminiWithRetry(payload, retries - 1, delay * 2);
+                if (retryCount < 5 && !error.message.includes("API Status")) {
+                    const delays = [1000, 2000, 4000, 8000, 16000];
+                    await new Promise(resolve => setTimeout(resolve, delays[retryCount]));
+                    return fetchGeminiWithRetry(payload, modelIndex, tryWithoutTools, retryCount + 1);
                 }
+                
+                if (error.message && (error.message.includes("API Status 404") || error.message.includes("not found"))) {
+                    return fetchGeminiWithRetry(payload, modelIndex + 1, tryWithoutTools, 0);
+                }
+                
                 throw error;
             }
         }
@@ -600,17 +654,20 @@
             const location = document.getElementById('job-location').value;
             const container = document.getElementById('job-cards-container');
             const sourcesList = document.getElementById('job-sources');
+            const sourcesBox = document.getElementById('job-sources-box');
             const loading = document.getElementById('job-loading');
             const errorDiv = document.getElementById('job-error');
             const resultsDiv = document.getElementById('job-results');
+            const engineInfo = document.getElementById('job-engine-info');
 
             loading.classList.remove('hidden');
             errorDiv.classList.add('hidden');
             resultsDiv.classList.add('hidden');
+            sourcesBox.classList.add('hidden');
             container.innerHTML = "";
             sourcesList.innerHTML = "";
 
-            const prompt = `Perform a live search for "Java Full Stack Developer", "Java Developer", or "Spring Boot React Developer" positions currently open in ${location}, India. Give me exactly three matching job openings.
+            const prompt = `Perform a search for live, actual "Java Full Stack Developer", "Java Developer", or "Spring Boot React Developer" positions currently open in ${location}, India. Give me exactly three matching job openings.
             Return the result ONLY as a raw, single JSON object containing a "jobs" array. Every job object MUST have these keys: "company", "role", "requirements", "matchAnalysis" (evaluation matching Pranil's skills), and "matchScore" (integer 0-100). Do not use conversational prefaces or wrapping text. Format of output:
             { "jobs": [ { "company": "Example Tech", "role": "Full Stack Dev", "requirements": "Java, React", "matchAnalysis": "Pranil fits because...", "matchScore": 85 } ] }`;
 
@@ -619,14 +676,14 @@
                     { parts: [{ text: prompt }] }
                 ],
                 systemInstruction: {
-                    parts: [{ text: `You are Pranil Takawane's AI Job Hunting Assistant. You use live search parameters to yield real listings. Profile: ${pranilContext}` }]
+                    parts: [{ text: `You are Pranil Takawane's AI Job Hunting Assistant. Profile: ${pranilContext}` }]
                 },
                 tools: [{ "google_search": {} }]
             };
 
             try {
-                const data = await fetchGeminiWithRetry(payload);
-                const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                const responseData = await fetchGeminiWithRetry(payload);
+                const candidateText = responseData.data.candidates?.[0]?.content?.parts?.[0]?.text;
                 
                 let resultObj;
                 try {
@@ -636,6 +693,8 @@
                 }
                 
                 if (resultObj && resultObj.jobs && resultObj.jobs.length > 0) {
+                    engineInfo.textContent = `Engine: ${responseData.modelUsed} (${responseData.searchUsed ? 'Google Grounding Active' : 'Model Database Mode'})`;
+                    
                     resultObj.jobs.forEach(job => {
                         const card = document.createElement('div');
                         card.className = "bg-slate-800 border border-slate-700 rounded-lg p-5 flex flex-col justify-between";
@@ -663,17 +722,14 @@
                         container.appendChild(card);
                     });
 
-                    const attributions = data.candidates?.[0]?.groundingMetadata?.groundingAttributions;
+                    const attributions = responseData.data.candidates?.[0]?.groundingMetadata?.groundingAttributions;
                     if (attributions && attributions.length > 0) {
                         attributions.forEach(item => {
                             const li = document.createElement('li');
                             li.innerHTML = `<a href="${item.web?.uri}" target="_blank" class="text-brand-400 hover:underline hover:text-brand-300">${item.web?.title || item.web?.uri}</a>`;
                             sourcesList.appendChild(li);
                         });
-                    } else {
-                        const li = document.createElement('li');
-                        li.textContent = "Live search matched against curated industry job feeds.";
-                        sourcesList.appendChild(li);
+                        sourcesBox.classList.remove('hidden');
                     }
 
                     resultsDiv.classList.remove('hidden');
@@ -705,6 +761,7 @@
             const output = document.getElementById('pitch-output');
             const loading = document.getElementById('pitch-loading');
             const errorDiv = document.getElementById('pitch-error');
+            const engineInfo = document.getElementById('pitch-engine-info');
 
             if (!jdText.trim()) {
                 showNotification("Please paste a Job Description first.", true);
@@ -728,9 +785,10 @@
             };
 
             try {
-                const data = await fetchGeminiWithRetry(payload);
-                const generatedLetter = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                const responseData = await fetchGeminiWithRetry(payload);
+                const generatedLetter = responseData.data.candidates?.[0]?.content?.parts?.[0]?.text;
                 if (generatedLetter) {
+                    engineInfo.textContent = `Model used: ${responseData.modelUsed}`;
                     output.textContent = generatedLetter.trim();
                     container.classList.remove('hidden');
                     showNotification("Tailored cover letter created!");
@@ -782,8 +840,8 @@
             };
 
             try {
-                const data = await fetchGeminiWithRetry(payload);
-                const questionText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                const responseData = await fetchGeminiWithRetry(payload);
+                const questionText = responseData.data.candidates?.[0]?.content?.parts?.[0]?.text;
                 if (questionText) {
                     activeInterviewQuestion = questionText.trim();
                     questionElement.textContent = activeInterviewQuestion;
@@ -815,6 +873,7 @@
             const resultScreen = document.getElementById('interview-result');
             const evaluationText = document.getElementById('evaluation-text');
             const errorDiv = document.getElementById('interview-error');
+            const engineInfo = document.getElementById('interview-engine-info');
             const userAnswer = document.getElementById('interview-answer').value;
 
             if (!userAnswer.trim()) {
@@ -838,9 +897,10 @@
             };
 
             try {
-                const data = await fetchGeminiWithRetry(payload);
-                const evalResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                const responseData = await fetchGeminiWithRetry(payload);
+                const evalResponse = responseData.data.candidates?.[0]?.content?.parts?.[0]?.text;
                 if (evalResponse) {
+                    engineInfo.textContent = `Model: ${responseData.modelUsed}`;
                     evaluationText.innerHTML = evalResponse.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
                     resultScreen.classList.remove('hidden');
                     showNotification("Evaluation feedback compiled!");
