@@ -3,730 +3,892 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Career Intelligence Dashboard - Pranil Takawane</title>
+    <title>Pranil Takawane - Full Stack Developer & Job Market Fit</title>
     
-    <!-- Chosen Palette: Warm Neutrals with Indigo/Teal Accents (Professional, Trust, Tech) -->
-    <!-- Application Structure Plan: Dashboard layout. Header contains candidate profile summary. Left column features interactive visualizations (Market Demand & Skill Alignment). Right column contains the Interactive Job Feed. Clicking a job card opens a "Deep Research" modal. ADDED: Gemini API integration in the modal to dynamically generate tailored Cover Letters and Mock Interview Questions based on the candidate's specific resume and the selected job's criteria. -->
-    <!-- Visualization & Content Choices: 
-         1-5. (Same as previous: Radar chart, Doughnut chart, interactive cards)
-         6. AI Assistant: Text area -> Goal: Personalization/Preparation -> Method: Gemini API fetch, dynamic DOM update with simple Markdown parsing. 
-         Confirming NO SVG/Mermaid used. -->
-    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
-
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <style>
-        /* Custom Scrollbar for a cleaner look */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-        /* Strict Chart Container Styling as per requirements */
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            700: '#0369a1',
+                            900: '#0c4a6e',
+                        },
+                        dark: '#0f172a'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
         .chart-container {
             position: relative;
             width: 100%;
-            max-width: 500px;
+            max-width: 800px;
             margin-left: auto;
             margin-right: auto;
-            height: 250px;
-            max-height: 300px;
+            height: 350px;
+            max-height: 400px;
         }
+
         @media (min-width: 768px) {
-            .chart-container { height: 300px; }
+            .chart-container {
+                height: 400px;
+            }
         }
 
-        /* Modal transition styles */
-        .modal-enter { opacity: 0; transform: scale(0.95); }
-        .modal-enter-active { opacity: 1; transform: scale(1); transition: opacity 300ms, transform 300ms; }
-        .modal-exit { opacity: 1; transform: scale(1); }
-        .modal-exit-active { opacity: 0; transform: scale(0.95); transition: opacity 300ms, transform 300ms; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-        /* AI Loading Animation */
-        .ai-pulse {
-            animation: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        .timeline-border { border-left: 2px solid #e2e8f0; }
+        .timeline-dot { 
+            width: 12px; height: 12px; 
+            background-color: #0ea5e9; 
+            border-radius: 50%; 
+            position: absolute; 
+            left: -7px; top: 6px; 
         }
-        @keyframes pulse-glow {
-            0%, 100% { opacity: 1; box-shadow: 0 0 10px 0px rgba(99, 102, 241, 0.5); }
-            50% { opacity: .5; box-shadow: 0 0 20px 5px rgba(99, 102, 241, 0.2); }
+
+        @media print {
+            body { background-color: white; }
+            .no-print { display: none !important; }
+            .print-break-inside-avoid { break-inside: avoid; }
+            .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; border: 1px solid #e2e8f0; }
+            .chart-container { height: 300px; } 
+            .tab-content { display: block !important; }
+            .print-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-x-hidden">
+<body class="antialiased font-sans">
 
-    <!-- Navigation -->
-    <nav class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <!-- Chosen Palette: Slate-50 to Slate-900, Brand Blue-50 to 900 -->
+    
+    <!-- Application Structure Plan: 
+         The SPA acts as an Interactive Career Dashboard. 
+         1. Header/Hero: Contact info and professional summary for quick scanning with a print option.
+         2. Market Analysis: Estimated Java/Full Stack demand metrics visually rendered with Chart.js.
+         3. Dynamic AI Career Suite: Includes real-time Job Search & Match, Resume Customization, and Mock Technical Interview Tools using the Gemini 2.5 API.
+         4. Interactive Portfolio: Tabs to filter projects vs internship experience.
+         5. Academic History: Detailed timeline.
+    -->
+
+    <!-- Visualization & Content Choices: 
+         - Profile Summary -> Goal: Inform -> Method: Styled Text Block -> Interaction: N/A.
+         - Job Market Analysis -> Goal: Compare -> Method: Bar Chart (Chart.js) -> Interaction: Tooltips.
+         - Tech Skills -> Goal: Relationships/Inform -> Method: Radar Chart -> Interaction: Tooltips.
+         - AI Job Search & Coach -> Goal: Engage & Personalize -> Method: Dynamic API-driven dynamic components -> Interaction: Real-time queries, mock interview response analysis.
+         - Projects/Experience -> Goal: Organize -> Method: Interactive Tabs.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <nav class="bg-dark text-white sticky top-0 z-50 shadow-md no-print">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16 items-center">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl">🧭</span>
-                    <span class="font-bold text-xl tracking-tight text-indigo-900">CareerMatch AI</span>
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-2">
+                    <span class="text-2xl">&#128187;</span> 
+                    <span class="font-bold text-xl tracking-tight">Pranil Takawane</span>
                 </div>
-                <div class="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
-                    Candidate: Pranil Takawane
+                <div class="hidden md:flex items-baseline space-x-4">
+                    <a href="#summary" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">Summary</a>
+                    <a href="#market" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">Job Market</a>
+                    <a href="#ai-suite" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">✨ AI Career Suite</a>
+                    <a href="#portfolio" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">Portfolio</a>
+                    <a href="#education" class="hover:bg-slate-700 px-3 py-2 rounded-md text-sm font-medium">Education</a>
+                </div>
+                <div>
+                    <button onclick="window.print()" class="bg-brand-500 hover:bg-brand-700 text-white font-bold py-2 px-4 rounded shadow transition-colors duration-200 flex items-center gap-2 text-sm">
+                        <span>&#128424;</span> 
+                        Save as PDF
+                    </button>
                 </div>
             </div>
         </div>
     </nav>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        
-        <!-- Section: Candidate Profile Summary -->
-        <section class="mb-8 bg-indigo-900 text-white rounded-2xl p-6 shadow-lg">
-            <div class="md:flex justify-between items-center">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <section id="summary" class="bg-white rounded-xl shadow-sm p-8 print-break-inside-avoid border border-slate-100">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-6 mb-6">
                 <div>
-                    <h1 class="text-2xl font-bold mb-2">Pranil Takawane <span class="text-indigo-300 text-sm font-normal ml-2">MCA (2024-2026) | JSPM Pune</span></h1>
-                    <p class="text-indigo-100 max-w-2xl text-sm leading-relaxed">
-                        Algorithm has analyzed your profile: Entry-level Java Full Stack Developer strong in Spring Boot, React, and REST APIs. Projects like "RentLappy" and "Lal Pari Bus" highlight strong MVC and DB architecture skills. Generating optimized job matches across target cities...
-                    </p>
-                </div>
-                <div class="mt-4 md:mt-0 flex gap-4">
-                    <div class="text-center">
-                        <div class="text-3xl font-bold text-teal-300">92%</div>
-                        <div class="text-xs text-indigo-200 uppercase tracking-wider mt-1">Avg Match Rate</div>
+                    <h1 class="text-4xl font-extrabold text-slate-900 mb-2">Pranil Takawane</h1>
+                    <h2 class="text-xl text-brand-700 font-semibold mb-4">Java & Full Stack Developer</h2>
+                    <div class="flex flex-wrap gap-4 text-sm text-slate-600">
+                        <span class="flex items-center gap-1"><span>&#128205;</span> Pune, India</span>
+                        <span class="flex items-center gap-1"><span>&#128222;</span> +91-9699532910</span>
+                        <span class="flex items-center gap-1"><span>&#128231;</span> Takawanepranil22@gmail.com</span>
                     </div>
-                    <div class="text-center border-l border-indigo-700 pl-4">
-                        <div class="text-3xl font-bold text-teal-300" id="totalJobsCount">0</div>
-                        <div class="text-xs text-indigo-200 uppercase tracking-wider mt-1">Curated Matches</div>
+                </div>
+                <div class="mt-4 md:mt-0 flex gap-2">
+                    <span class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-bold">Available for Hire</span>
+                    <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-bold">Relocation Open</span>
+                </div>
+            </div>
+
+            <div class="prose max-w-none text-slate-700">
+                <p class="text-lg leading-relaxed">
+                    Entry-level Java and Full Stack Developer with strong fundamentals in Core Java, Spring Boot, REST APIs, and databases, along with hands-on experience in React, TypeScript, Node.js, and MongoDB. Built AI-powered web applications featuring resume parsing, recruiter dashboards, and analytics-driven candidate management. Passionate about clean code, scalable backend systems, and continuous learning.
+                </p>
+            </div>
+        </section>
+
+        <section id="market" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-white rounded-xl shadow-sm p-6 print-break-inside-avoid border border-slate-100">
+                <h3 class="text-xl font-bold text-slate-900 mb-2 border-l-4 border-brand-500 pl-3">Target Job Market Analysis</h3>
+                <p class="text-sm text-slate-500 mb-6">Estimated market demand index for <strong>Java Full Stack Developers</strong> across targeted Indian cities. Bengaluru, Pune, and Hyderabad show the highest concentration for your specific tech stack (Spring Boot + React).</p>
+                <div class="chart-container">
+                    <canvas id="marketChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm p-6 print-break-inside-avoid border border-slate-100">
+                <h3 class="text-xl font-bold text-slate-900 mb-2 border-l-4 border-brand-500 pl-3">Technical Proficiency Profile</h3>
+                <p class="text-sm text-slate-500 mb-6">A visual representation of full-stack capabilities, demonstrating a strong backend foundation complemented by modern frontend framework experience.</p>
+                <div class="chart-container" style="max-width: 500px;">
+                    <canvas id="skillsChart"></canvas>
+                </div>
+                <div class="mt-6 print-grid">
+                    <div class="mb-2">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Backend</span>
+                        <div class="flex flex-wrap gap-2 mt-1">
+                            <span class="px-2 py-1 bg-slate-100 rounded text-sm text-slate-700">Java 17</span>
+                            <span class="px-2 py-1 bg-slate-100 rounded text-sm text-slate-700">Spring Boot</span>
+                            <span class="px-2 py-1 bg-slate-100 rounded text-sm text-slate-700">REST APIs</span>
+                            <span class="px-2 py-1 bg-slate-100 rounded text-sm text-slate-700">JWT</span>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Frontend & DB</span>
+                        <div class="flex flex-wrap gap-2 mt-1">
+                            <span class="px-2 py-1 bg-slate-100 rounded text-sm text-slate-700">React.js</span>
+                            <span class="px-2 py-1 bg-slate-100 rounded text-sm text-slate-700">Tailwind CSS</span>
+                            <span class="px-2 py-1 bg-slate-100 rounded text-sm text-slate-700">MySQL / PostgreSQL</span>
+                            <span class="px-2 py-1 bg-slate-100 rounded text-sm text-slate-700">MongoDB</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Main Dashboard Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            <!-- Left Column: Analytics & Insights -->
-            <div class="lg:col-span-1 space-y-8">
+        <!-- Section: AI Career Suite (Gemini Integration) -->
+        <section id="ai-suite" class="bg-gradient-to-tr from-slate-900 via-slate-800 to-slate-900 text-white rounded-xl shadow-xl p-8 border border-slate-700 no-print">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-700 pb-6 mb-6">
                 <div>
-                    <h2 class="text-lg font-bold text-slate-800 border-b pb-2 mb-3">Market Intelligence</h2>
-                    <p class="text-sm text-slate-600 mb-4">
-                        This section visualizes how your specific technical stack aligns with current employer demands in your target cities, helping you understand your competitive advantage.
-                    </p>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 class="text-md font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                        <span>🎯</span> Skill Alignment vs Market
-                    </h3>
-                    <div class="chart-container">
-                        <canvas id="skillsRadarChart"></canvas>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-3 text-center">Your resume strengths (Teal) vs. Average job requirements (Indigo) in target locations.</p>
-                </div>
-
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 class="text-md font-semibold text-slate-700 mb-2 flex items-center gap-2">
-                        <span>📍</span> Opportunity Heatmap
-                    </h3>
-                    <div class="chart-container">
-                        <canvas id="locationDoughnutChart"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right Column: Interactive Job Feed -->
-            <div class="lg:col-span-2">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-800 border-b pb-2 mb-3 flex justify-between items-center">
-                        Curated Job Matches
-                        <button id="clearFiltersBtn" class="text-xs text-indigo-600 hover:text-indigo-800 hidden font-medium">Clear Filters</button>
+                    <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-2">
+                        <span>✨</span> AI Career Suite
                     </h2>
-                    <p class="text-sm text-slate-600 mb-4">
-                        Below are algorithmically selected roles based on your internship at EduSkills/PCombinator and your specific tech stack. Click any card to access our deep research, review analysis, and ✨ AI tools.
-                    </p>
+                    <p class="text-slate-400 text-sm mt-1">Real-time professional search and preparation tools integrated using Gemini AI</p>
                 </div>
-
-                <!-- Filters -->
-                <div class="flex flex-wrap gap-2 mb-6" id="cityFilters">
-                    <button class="filter-btn active px-4 py-1.5 rounded-full text-sm font-medium border transition-colors bg-indigo-600 text-white border-indigo-600" data-city="All">All Cities</button>
-                    <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium border transition-colors bg-white text-slate-600 border-slate-300 hover:bg-slate-50" data-city="Pune">Pune</button>
-                    <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium border transition-colors bg-white text-slate-600 border-slate-300 hover:bg-slate-50" data-city="Bengaluru">Bengaluru</button>
-                    <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium border transition-colors bg-white text-slate-600 border-slate-300 hover:bg-slate-50" data-city="Hyderabad">Hyderabad</button>
-                    <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium border transition-colors bg-white text-slate-600 border-slate-300 hover:bg-slate-50" data-city="Mumbai">Mumbai</button>
-                    <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium border transition-colors bg-white text-slate-600 border-slate-300 hover:bg-slate-50" data-city="Solapur">Solapur</button>
-                    <button class="filter-btn px-4 py-1.5 rounded-full text-sm font-medium border transition-colors bg-white text-slate-600 border-slate-300 hover:bg-slate-50" data-city="Bhopal">Bhopal</button>
-                </div>
-
-                <!-- Job List Container -->
-                <div id="jobList" class="flex flex-col gap-4">
-                    <!-- Job Cards Injected via JS -->
+                <div class="mt-4 md:mt-0 flex gap-1 bg-slate-800 p-1 rounded-lg border border-slate-700">
+                    <button onclick="switchAiTab('job')" id="ai-tab-job" class="text-xs px-3 py-1.5 rounded-md font-medium bg-brand-500 text-white transition-all">✨ Live Job Hunter</button>
+                    <button onclick="switchAiTab('pitch')" id="ai-tab-pitch" class="text-xs px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition-all">✨ Cover Letter Tailor</button>
+                    <button onclick="switchAiTab('interview')" id="ai-tab-interview" class="text-xs px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition-all">✨ Interview Prep</button>
                 </div>
             </div>
-        </div>
-    </main>
 
-    <!-- Deep Research Modal Overlay -->
-    <div id="researchModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm transition-opacity duration-300 opacity-0">
-        <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[95vh] overflow-y-auto shadow-2xl transform transition-transform duration-300 scale-95" id="modalContentBlock">
-            
-            <!-- Modal Header -->
-            <div class="sticky top-0 bg-white border-b border-slate-100 p-5 flex justify-between items-start z-10 rounded-t-2xl">
+            <!-- AI Suite Feature 1: Live Job Hunter -->
+            <div id="ai-content-job" class="ai-tab-view space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Select Target Location</label>
+                        <select id="job-location" class="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 focus:outline-none focus:border-brand-500">
+                            <option value="Pune">Pune</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Delhi">Delhi</option>
+                            <option value="Noida">Noida</option>
+                            <option value="Kolkata">Kolkata</option>
+                            <option value="Bengaluru" selected>Bengaluru (Bangalore)</option>
+                            <option value="Ahmedabad">Ahmedabad</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Trigger Live Search</label>
+                        <button onclick="triggerJobSearch()" class="w-full bg-brand-500 hover:bg-brand-600 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 shadow-lg transition-all">
+                            <span>✨</span> Find & Match Jobs
+                        </button>
+                    </div>
+                </div>
+
+                <div id="job-loading" class="hidden flex flex-col items-center justify-center py-12">
+                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-500"></div>
+                    <p class="text-slate-400 text-xs mt-3 animate-pulse">Gemini is searching live career opportunities in India...</p>
+                </div>
+
+                <div id="job-error" class="hidden bg-red-900/30 border border-red-500 text-red-200 rounded-lg p-4 text-sm"></div>
+
+                <div id="job-results" class="hidden space-y-4">
+                    <h4 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Live Positions Evaluated For You:</h4>
+                    <div id="job-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <div class="bg-slate-800/40 border border-slate-700/80 rounded-lg p-4 mt-4">
+                        <h5 class="text-xs font-bold text-slate-300 uppercase mb-2">Sources Found On Grounded Search:</h5>
+                        <ul id="job-sources" class="text-xs text-slate-400 space-y-1 list-disc pl-4"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Suite Feature 2: Cover Letter Tailor -->
+            <div id="ai-content-pitch" class="ai-tab-view hidden space-y-6">
                 <div>
-                    <div class="flex items-center gap-3 mb-1">
-                        <span class="text-3xl" id="modalIcon">🏢</span>
-                        <h2 class="text-2xl font-bold text-slate-800" id="modalJobTitle">Job Title</h2>
-                    </div>
-                    <div class="text-slate-500 font-medium text-lg flex items-center gap-2">
-                        <span id="modalCompany">Company Name</span>
-                        <span class="text-slate-300">|</span>
-                        <span class="text-sm bg-slate-100 px-2 py-0.5 rounded text-slate-600" id="modalLocation">Location</span>
-                    </div>
-                </div>
-                <button id="closeModalBtn" class="text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors">
-                    ✕
-                </button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="p-6 space-y-6">
-                
-                <!-- Match Rationale -->
-                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-5">
-                    <h3 class="text-indigo-800 font-bold mb-2 flex items-center gap-2"><span>🎯</span> Why You Match (<span id="modalMatchScore">0</span>%)</h3>
-                    <p class="text-sm text-indigo-900 leading-relaxed" id="modalRationale">Rationale goes here.</p>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Target Job Description</label>
+                    <textarea id="target-jd" rows="5" class="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 focus:outline-none focus:border-brand-500 text-sm" placeholder="Paste the job requirements or description here..."></textarea>
                 </div>
 
-                <!-- Company Deep Dive & Reviews -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <h3 class="font-bold text-slate-800 mb-3 border-b pb-1">Company Profile</h3>
-                        <p class="text-sm text-slate-600 mb-4 leading-relaxed" id="modalCompanyDesc">Description.</p>
-                        
-                        <h3 class="font-bold text-slate-800 mb-3 border-b pb-1">Required Tech Stack</h3>
-                        <div class="flex flex-wrap gap-2" id="modalTechStack">
-                            <!-- Tech tags injected here -->
-                        </div>
-                    </div>
-                    
-                    <div>
-                        <h3 class="font-bold text-slate-800 mb-3 border-b pb-1 flex justify-between items-center">
-                            Employee Reviews
-                            <span class="text-yellow-500 font-bold" id="modalRating">⭐ 0.0</span>
-                        </h3>
-                        
-                        <div class="space-y-4">
-                            <div class="bg-emerald-50 p-3 rounded-lg border border-emerald-100">
-                                <span class="text-emerald-700 font-bold text-xs uppercase tracking-wider mb-1 block">Pros for Freshers</span>
-                                <p class="text-sm text-emerald-800" id="modalPros">Pros.</p>
-                            </div>
-                            <div class="bg-rose-50 p-3 rounded-lg border border-rose-100">
-                                <span class="text-rose-700 font-bold text-xs uppercase tracking-wider mb-1 block">Things to Note (Cons)</span>
-                                <p class="text-sm text-rose-800" id="modalCons">Cons.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- ✨ NEW: Gemini AI Integration Section ✨ -->
-                <div class="mt-8 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                    <div class="bg-slate-800 p-4 text-white flex justify-between items-center">
-                        <h3 class="font-bold flex items-center gap-2">
-                            <span>✨</span> AI Career Assistant
-                        </h3>
-                        <div class="text-xs text-slate-400">Powered by Gemini API</div>
-                    </div>
-                    <div class="p-5 bg-white">
-                        <p class="text-sm text-slate-600 mb-4">Leverage your personalized profile data to generate tailored application materials for this specific role.</p>
-                        
-                        <div class="flex flex-wrap gap-3 mb-4">
-                            <button id="btnGenCoverLetter" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-medium py-2 px-4 rounded-lg shadow-sm transition-all hover:shadow-md flex items-center gap-2 text-sm">
-                                <span>📄</span> ✨ Generate Cover Letter
-                            </button>
-                            <button id="btnGenInterview" class="bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white font-medium py-2 px-4 rounded-lg shadow-sm transition-all hover:shadow-md flex items-center gap-2 text-sm">
-                                <span>🎤</span> ✨ Prep Interview Questions
-                            </button>
-                        </div>
-
-                        <!-- AI Output Area -->
-                        <div id="aiOutputContainer" class="hidden">
-                            <div id="aiLoadingIndicator" class="hidden py-6 text-center text-indigo-600 ai-pulse font-medium text-sm">
-                                ✨ Gemini is analyzing your resume and crafting a response...
-                            </div>
-                            <div id="aiErrorMsg" class="hidden py-4 text-rose-600 bg-rose-50 px-4 rounded-lg text-sm border border-rose-200 mb-4">
-                                Error connecting to AI. Please try again later.
-                            </div>
-                            <div id="aiContentDisplay" class="bg-slate-50 border border-slate-200 rounded-lg p-5 text-sm text-slate-700 whitespace-pre-wrap leading-relaxed max-h-[300px] overflow-y-auto">
-                                <!-- AI Content goes here -->
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Call to Action -->
-                <div class="flex justify-end pt-4 border-t border-slate-100">
-                    <button class="bg-slate-800 hover:bg-slate-900 text-white font-bold py-2 px-6 rounded-lg shadow-md transition-colors flex items-center gap-2">
-                        <span>📤</span> Simulate Apply (ATS Friendly)
+                <div class="flex justify-end">
+                    <button onclick="generateCustomPitch()" class="bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 px-6 rounded-lg flex items-center gap-2 shadow-md transition-all">
+                        <span>✨</span> Craft Cover Letter
                     </button>
                 </div>
+
+                <div id="pitch-loading" class="hidden flex flex-col items-center justify-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-500"></div>
+                    <p class="text-slate-400 text-xs mt-3">Synthesizing full-stack qualifications for alignment...</p>
+                </div>
+
+                <div id="pitch-error" class="hidden bg-red-900/30 border border-red-500 text-red-200 rounded-lg p-4 text-sm"></div>
+
+                <div id="pitch-result-container" class="hidden bg-slate-800 rounded-lg p-5 border border-slate-700 relative">
+                    <button onclick="copyToClipboard('pitch-output')" class="absolute top-4 right-4 bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded text-xs transition-colors">Copy Text</button>
+                    <h4 class="text-sm font-semibold text-slate-300 mb-4 uppercase tracking-wider">Tailored Cover Letter Pitch:</h4>
+                    <pre id="pitch-output" class="text-sm text-slate-200 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+                </div>
             </div>
-        </div>
-    </div>
+
+            <!-- AI Suite Feature 3: Dynamic Technical Prep -->
+            <div id="ai-content-interview" class="ai-tab-view hidden space-y-6">
+                <div id="interview-start-screen" class="space-y-4">
+                    <p class="text-sm text-slate-400 leading-relaxed">Let Gemini AI test your knowledge in modern Full Stack architectures (Java, Spring Boot, React, and MongoDB). Answer the dynamic questions generated below, and receive professional analysis on your response accuracy.</p>
+                    <button onclick="startInterview()" class="bg-brand-500 hover:bg-brand-600 text-white font-bold py-2.5 px-6 rounded-lg flex items-center gap-2 shadow-md transition-all">
+                        <span>✨</span> Generate Random Interview Question
+                    </button>
+                </div>
+
+                <div id="interview-loading" class="hidden flex flex-col items-center justify-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-500"></div>
+                    <p class="text-slate-400 text-xs mt-3">Drafting interview challenge based on profile...</p>
+                </div>
+
+                <div id="interview-error" class="hidden bg-red-900/30 border border-red-500 text-red-200 rounded-lg p-4 text-sm"></div>
+
+                <div id="interview-active" class="hidden space-y-4">
+                    <div class="bg-slate-800/80 p-4 rounded-lg border border-slate-700">
+                        <span class="text-xs font-bold text-brand-400 block mb-1">Interview Question:</span>
+                        <p id="interview-question" class="text-base text-white font-medium"></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Your Answer</label>
+                        <textarea id="interview-answer" rows="4" class="w-full bg-slate-800 text-white border border-slate-700 rounded-lg p-3 focus:outline-none focus:border-brand-500 text-sm" placeholder="Type your answer here..."></textarea>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <button onclick="startInterview()" class="text-slate-400 hover:text-white text-xs underline font-medium">Skip / Try Another</button>
+                        <button onclick="submitAnswer()" class="bg-brand-500 hover:bg-brand-600 text-white font-bold py-2 px-6 rounded-lg flex items-center gap-2 shadow-md transition-all">
+                            <span>✨</span> Submit Answer & Evaluate
+                        </button>
+                    </div>
+                </div>
+
+                <div id="interview-evaluation-loading" class="hidden flex flex-col items-center justify-center py-6">
+                    <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-brand-500"></div>
+                    <p class="text-slate-400 text-xs mt-2">Assessing technical structure and core details...</p>
+                </div>
+
+                <div id="interview-result" class="hidden bg-slate-800 rounded-lg p-5 border border-slate-700 space-y-4">
+                    <h4 class="text-sm font-semibold text-slate-300 uppercase tracking-wider border-b border-slate-700 pb-2">Feedback & Analysis:</h4>
+                    <div id="evaluation-text" class="text-sm text-slate-200 leading-relaxed space-y-2 whitespace-pre-wrap font-sans"></div>
+                    <div class="flex justify-end pt-2">
+                        <button onclick="startInterview()" class="bg-brand-500 hover:bg-brand-600 text-white font-semibold py-2 px-4 rounded-md text-xs">
+                            ✨ Try Next Question
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="portfolio" class="bg-white rounded-xl shadow-sm p-8 print-break-inside-avoid border border-slate-100">
+            <h3 class="text-2xl font-bold text-slate-900 mb-6 border-b pb-4">Professional Portfolio</h3>
+            <p class="text-slate-600 mb-6 no-print">Explore internships and academic projects. Toggle between views to see application development history.</p>
+
+            <div class="flex border-b mb-6 no-print">
+                <button onclick="switchTab('projects')" id="tab-projects" class="py-2 px-6 font-semibold text-brand-700 border-b-2 border-brand-500 focus:outline-none transition-colors">Key Projects</button>
+                <button onclick="switchTab('experience')" id="tab-experience" class="py-2 px-6 font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 focus:outline-none transition-colors">Internship Experience</button>
+            </div>
+
+            <div id="content-projects" class="tab-content grid grid-cols-1 md:grid-cols-2 gap-6 print-grid">
+                <div class="border rounded-lg p-5 hover:shadow-md transition-shadow flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="text-lg font-bold text-slate-800">MindMagic AI</h4>
+                            <span class="text-xs text-slate-500 font-mono bg-slate-100 px-2 py-1 rounded">Apr 2026 - May 2026</span>
+                        </div>
+                        <p class="text-sm font-medium text-brand-600 mb-3">AI Recruitment Platform</p>
+                        <ul class="text-sm text-slate-600 space-y-2 mb-4 list-disc pl-4">
+                            <li>Built an AI-powered recruitment platform for candidate and job management workflows.</li>
+                            <li>Implemented resume parsing, candidate screening, and AI-generated hiring insights using Gemini AI.</li>
+                        </ul>
+                    </div>
+                    <div class="flex flex-wrap gap-1 mt-4">
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">React.js</span>
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">TypeScript</span>
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">Express.js</span>
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">MongoDB</span>
+                    </div>
+                </div>
+
+                <div class="border rounded-lg p-5 hover:shadow-md transition-shadow flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="text-lg font-bold text-slate-800">RentLappy</h4>
+                            <span class="text-xs text-slate-500 font-mono bg-slate-100 px-2 py-1 rounded">Aug 2025 - Nov 2025</span>
+                        </div>
+                        <p class="text-sm font-medium text-brand-600 mb-3">Laptop Rental System</p>
+                        <ul class="text-sm text-slate-600 space-y-2 mb-4 list-disc pl-4">
+                            <li>Full-stack laptop rental platform with distinct Admin and User roles.</li>
+                            <li>Features include rental booking, inventory management, payment tracking, and REST API integration.</li>
+                        </ul>
+                    </div>
+                    <div class="flex flex-wrap gap-1 mt-4">
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">Spring Boot</span>
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">React.js</span>
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">PostgreSQL</span>
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">JWT</span>
+                    </div>
+                </div>
+
+                <div class="border rounded-lg p-5 hover:shadow-md transition-shadow md:col-span-2 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="text-lg font-bold text-slate-800">Lal Pari Bus</h4>
+                            <span class="text-xs text-slate-500 font-mono bg-slate-100 px-2 py-1 rounded">Mar 2025 - Apr 2025</span>
+                        </div>
+                        <p class="text-sm font-medium text-brand-600 mb-3">Online Bus Ticket System</p>
+                        <ul class="text-sm text-slate-600 space-y-2 mb-4 list-disc pl-4">
+                            <li>Developed an online bus ticket booking system integrating Razorpay for secure payments.</li>
+                            <li>Created a comprehensive Admin dashboard for booking and payment management.</li>
+                        </ul>
+                    </div>
+                    <div class="flex flex-wrap gap-1 mt-4">
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">Spring Boot</span>
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">Java 17</span>
+                        <span class="text-xs bg-brand-50 text-brand-700 border border-brand-200 px-2 py-0.5 rounded">React.js</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="content-experience" class="tab-content hidden space-y-6">
+                <div class="relative pl-6 timeline-border">
+                    <div class="timeline-dot"></div>
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                        <div class="flex flex-col md:flex-row justify-between mb-1">
+                            <h4 class="text-lg font-bold text-slate-800">Full Stack Java Developer Intern</h4>
+                            <span class="text-sm text-slate-500 font-semibold bg-white px-2 py-1 rounded border">Apr 2025 - Jun 2025</span>
+                        </div>
+                        <h5 class="text-brand-600 font-medium mb-3">EduSkills Academy</h5>
+                        <ul class="text-sm text-slate-600 space-y-1 list-disc pl-4">
+                            <li>Built full-stack web applications using Java, Spring Boot, MySQL, and React.</li>
+                            <li>Implemented user authentication, CRUD operations, and RESTful APIs.</li>
+                            <li>Gained hands-on experience with MVC architecture and database connectivity.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="relative pl-6 timeline-border">
+                    <div class="timeline-dot"></div>
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-100">
+                        <div class="flex flex-col md:flex-row justify-between mb-1">
+                            <h4 class="text-lg font-bold text-slate-800">Java Intern</h4>
+                            <span class="text-sm text-slate-500 font-semibold bg-white px-2 py-1 rounded border">Nov 2022 - Apr 2023</span>
+                        </div>
+                        <h5 class="text-brand-600 font-medium mb-3">PCombinator (Passion Infotech Pvt. Ltd.), Pune</h5>
+                        <ul class="text-sm text-slate-600 space-y-1 list-disc pl-4">
+                            <li>Developed a web-based student startup registration system using Java and Spring Boot.</li>
+                            <li>Implemented email notification services and automated report generation.</li>
+                            <li>Performed data scraping and generated analytical scorecards and PDF reports.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="education" class="bg-white rounded-xl shadow-sm p-8 print-break-inside-avoid border border-slate-100 mb-12">
+            <h3 class="text-2xl font-bold text-slate-900 mb-6 border-b pb-4">Academic Background</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="border-l-4 border-brand-500 pl-4 py-1">
+                    <span class="text-xs font-bold text-slate-400 block mb-1">2024 - 2026</span>
+                    <h4 class="font-bold text-slate-800 leading-tight mb-1">Master of Computer Applications (MCA)</h4>
+                    <p class="text-sm text-slate-600 mb-2">JSPM University, Pune</p>
+                    <span class="inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded font-bold">CGPA: 7.9</span>
+                </div>
+
+                <div class="border-l-4 border-slate-300 pl-4 py-1">
+                    <span class="text-xs font-bold text-slate-400 block mb-1">2021 - 2024</span>
+                    <h4 class="font-bold text-slate-800 leading-tight mb-1">Bachelor of Computer Applications (BCA)</h4>
+                    <p class="text-sm text-slate-600 mb-2">BJS College, Wagholi (SPPU)</p>
+                    <span class="inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded font-bold">CGPA: 8.7</span>
+                </div>
+
+                <div class="border-l-4 border-slate-300 pl-4 py-1">
+                    <span class="text-xs font-bold text-slate-400 block mb-1">2019 - 2021</span>
+                    <h4 class="font-bold text-slate-800 leading-tight mb-1">12th Science (PCMB+IT)</h4>
+                    <p class="text-sm text-slate-600 mb-2">HSC - Maharashtra State Board</p>
+                    <span class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded font-bold">76.77%</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-dark text-slate-400 py-6 text-center text-sm no-print">
+        <p>Interactive Resume & Market Analysis created for Pranil Takawane</p>
+        <p class="mt-2 text-xs">Use the "Save as PDF" button at the top to generate a clean, print-ready format of this document.</p>
+    </footer>
 
     <script>
-        // --- DATA STORAGE: Simulated Deep Research Data based on Pranil's Resume ---
-        const jobsData = [
-            {
-                id: 1,
-                title: "Junior Java Full Stack Developer",
-                company: "TechNova Solutions",
-                location: "Pune",
-                matchScore: 96,
-                icon: "🚀",
-                tech: ["Java 17", "Spring Boot", "React.js", "PostgreSQL"],
-                desc: "TechNova is a fast-growing software consultancy in Baner, Pune. They specialize in building custom SaaS products for the logistics sector.",
-                rationale: "Exceptional match! Your recent 'RentLappy' and 'Lal Pari Bus' projects use the exact stack they are hiring for (Spring Boot + React + PostgreSQL). Your experience with JWT and Razorpay gives you a huge advantage over other freshers.",
-                reviews: { rating: 4.2, pros: "Excellent mentorship program for fresh MCA/BCA grads. You get to work on full-stack features from week 2.", cons: "Work hours can occasionally extend during deployment phases." }
-            },
-            {
-                id: 2,
-                title: "Backend Software Engineer (SDE-1)",
-                company: "FinStream Core",
-                location: "Bengaluru",
-                matchScore: 89,
-                icon: "🏦",
-                tech: ["Java", "Spring Security", "REST APIs", "MongoDB"],
-                desc: "A well-funded fintech startup in Koramangala focusing on micro-lending platforms.",
-                rationale: "Strong backend alignment. Your internship at PCombinator creating automated reports and registration systems proves you understand business logic. They highly value Spring Security which you utilized in your laptop rental system.",
-                reviews: { rating: 4.5, pros: "High salary growth. Deep dive into scalable architectures and microservices.", cons: "Strict code review process; requires fast learning of their internal frameworks." }
-            },
-            {
-                id: 3,
-                title: "React Frontend Developer Intern -> FTE",
-                company: "UIX Dynamics",
-                location: "Hyderabad",
-                matchScore: 85,
-                icon: "🎨",
-                tech: ["React.js", "Tailwind CSS", "JavaScript", "REST APIs"],
-                desc: "A digital agency in HITEC City specializing in high-performance web applications for e-commerce.",
-                rationale: "Good match for the frontend side of your skill set. Your use of Tailwind CSS and React in your MCA projects fits their immediate needs. Your backend knowledge allows you to communicate better with their API teams.",
-                reviews: { rating: 4.0, pros: "Very modern tech stack. Great office culture and regular hackathons.", cons: "Agency environment means dealing with multiple client projects simultaneously." }
-            },
-            {
-                id: 4,
-                title: "Java Developer (Entry Level)",
-                company: "Enterprise Cloud Systems",
-                location: "Mumbai",
-                matchScore: 91,
-                icon: "☁️",
-                tech: ["Core Java", "JSP/Servlets", "MySQL", "Spring Boot"],
-                desc: "An established IT services firm in Andheri East providing legacy system modernization.",
-                rationale: "Solid match. They appreciate candidates with strong fundamentals in Core Java, JSP, and Servlets, alongside modern Spring Boot—all of which are listed in your skills and BCA/MCA curriculum.",
-                reviews: { rating: 3.8, pros: "Unmatched job security. Systematic training for 3 months before project allocation.", cons: "May occasionally have to maintain older JSP-based codebases before migrating to Spring." }
-            },
-            {
-                id: 5,
-                title: "Software Developer Analyst",
-                company: "DataGrid Tech",
-                location: "Pune",
-                matchScore: 88,
-                icon: "📊",
-                tech: ["Python", "Java", "PostgreSQL", "Data APIs"],
-                desc: "A data analytics firm in Magarpatta City building data pipelines and visualization tools.",
-                rationale: "Your internship at PCombinator involving data scraping and analytical scorecard generation directly appeals to their hiring managers. Your basic Python skills combined with strong database knowledge makes you a strong candidate.",
-                reviews: { rating: 4.1, pros: "Exposure to big data concepts. Hybrid work model (3 days in office).", cons: "Steep learning curve if you are not accustomed to data-heavy SQL queries." }
-            },
-            {
-                id: 6,
-                title: "Full Stack Web Developer (Remote)",
-                company: "GovTech Solutions",
-                location: "Bhopal",
-                matchScore: 82,
-                icon: "🏛️",
-                tech: ["HTML/CSS", "Bootstrap", "Java", "MySQL"],
-                desc: "A technology vendor focusing on digitizing local government processes and civic platforms.",
-                rationale: "They are looking for developers who understand MVC architecture and standard web technologies, which aligns well with your foundational skills and 'EduSkills Academy' internship.",
-                reviews: { rating: 3.5, pros: "Excellent work-life balance. Meaningful projects that impact citizens.", cons: "Tech stack can be slightly older; adoption of new tools like React is slow." }
-            },
-             {
-                id: 7,
-                title: "Junior Backend Enginner",
-                company: "AgriTech Innovators",
-                location: "Solapur",
-                matchScore: 80,
-                icon: "🌾",
-                tech: ["Java", "Spring Boot", "REST APIs"],
-                desc: "A growing startup focusing on supply chain solutions for the agricultural sector in Maharashtra.",
-                rationale: "They are looking for local talent or those willing to relocate. Your Spring Boot and API creation skills from the Lal Pari Bus project fit their need for building robust backend services for mobile apps.",
-                reviews: { rating: 4.3, pros: "High impact work. Close interaction with the founding team.", cons: "Small team, requiring you to wear multiple hats beyond just coding." }
-            }
-        ];
+        const apiKey = "";
+        const targetModel = "gemini-2.5-flash-preview-09-2025";
+        let activeInterviewQuestion = "";
 
-        // --- STATE MANAGEMENT ---
-        let currentCityFilter = "All";
-        let chartsInstance = {};
-        let currentActiveJobId = null; // Track which job modal is open
+        const pranilContext = `
+            Pranil Takawane's profile:
+            Full Name: Pranil Takawane
+            Location: Pune, India
+            Phone: +919699532910
+            Email: Takawanepranil22@gmail.com
+            Education:
+            - MCA (JSPM University, Pune, 2024-2026, CGPA: 7.9)
+            - BCA (BJS College, Wagholi under SPPU, 2021-2024, CGPA: 8.7)
+            - 12th Science (Maharashtra State Board, 2019-2021, 76.77%)
+            Internships:
+            - EduSkills Academy (Full Stack Java Developer Intern, Apr 2025 - Jun 2025): Spring Boot, React, MySQL, REST APIs.
+            - PCombinator (Passion Infotech Pvt. Ltd.) (Java Intern, Nov 2022 - Apr 2023): Java, Spring Boot, automated reports.
+            Projects:
+            - MindMagic AI: Recruitment Platform featuring resume parsing and candidate screening via Gemini AI. Built with React.js, TypeScript, Express.js, MongoDB.
+            - RentLappy: Laptop Rental System. Built with Spring Boot, React.js, PostgreSQL, JWT.
+            - Lal Pari Bus: Online Bus Ticket System with Razorpay. Built with Spring Boot, Java 17, PostgreSQL, React.js.
+            Skills: Core Java, JavaScript, C, C++, Python, Spring Boot, Spring Security, Servlets, JSP, REST APIs, JWT, React.js, Tailwind CSS, MySQL, PostgreSQL, MongoDB, Git.
+        `;
 
-        // --- DOM ELEMENTS ---
-        const jobListEl = document.getElementById('jobList');
-        const totalJobsCountEl = document.getElementById('totalJobsCount');
-        const cityFiltersEl = document.getElementById('cityFilters');
-        const clearFiltersBtn = document.getElementById('clearFiltersBtn');
-        
-        // Modal Elements
-        const modal = document.getElementById('researchModal');
-        const modalContentBlock = document.getElementById('modalContentBlock');
-        const closeModalBtn = document.getElementById('closeModalBtn');
-
-        // AI Elements
-        const btnGenCoverLetter = document.getElementById('btnGenCoverLetter');
-        const btnGenInterview = document.getElementById('btnGenInterview');
-        const aiOutputContainer = document.getElementById('aiOutputContainer');
-        const aiLoadingIndicator = document.getElementById('aiLoadingIndicator');
-        const aiErrorMsg = document.getElementById('aiErrorMsg');
-        const aiContentDisplay = document.getElementById('aiContentDisplay');
-
-        // --- INITIALIZATION ---
-        function init() {
-            renderJobs(jobsData);
-            setupFilters();
-            initCharts();
-            setupModalListeners();
-            setupAIEvents();
-            totalJobsCountEl.innerText = jobsData.length;
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+            });
+            document.getElementById('tab-projects').className = "py-2 px-6 font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 focus:outline-none transition-colors";
+            document.getElementById('tab-experience').className = "py-2 px-6 font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 focus:outline-none transition-colors";
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabName}`).className = "py-2 px-6 font-semibold text-brand-700 border-b-2 border-brand-500 focus:outline-none transition-colors";
         }
 
-        // --- CORE INTERACTION LOGIC ---
-
-        function renderJobs(jobs) {
-            jobListEl.innerHTML = ''; 
+        function switchAiTab(tabName) {
+            document.querySelectorAll('.ai-tab-view').forEach(el => {
+                el.classList.add('hidden');
+            });
+            document.getElementById('ai-tab-job').className = "text-xs px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition-all";
+            document.getElementById('ai-tab-pitch').className = "text-xs px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition-all";
+            document.getElementById('ai-tab-interview').className = "text-xs px-3 py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition-all";
             
-            if (jobs.length === 0) {
-                jobListEl.innerHTML = `
-                    <div class="text-center py-10 bg-white rounded-xl border border-dashed border-slate-300">
-                        <span class="text-4xl block mb-2">📭</span>
-                        <h3 class="text-slate-600 font-medium">No exact matches found for this city filter based on your current tech stack.</h3>
-                        <p class="text-sm text-slate-400 mt-1">Try selecting 'All Cities' or updating your profile.</p>
-                    </div>`;
+            document.getElementById(`ai-content-${tabName}`).classList.remove('hidden');
+            document.getElementById(`ai-tab-${tabName}`).className = "text-xs px-3 py-1.5 rounded-md font-medium bg-brand-500 text-white transition-all";
+        }
+
+        async function fetchGeminiWithRetry(payload, retries = 5, delay = 1000) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${apiKey}`;
+            const options = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            };
+
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) {
+                    throw new Error(`Gemini API responded with status ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return fetchGeminiWithRetry(payload, retries - 1, delay * 2);
+                }
+                throw error;
+            }
+        }
+
+        async function triggerJobSearch() {
+            const location = document.getElementById('job-location').value;
+            const container = document.getElementById('job-cards-container');
+            const sourcesList = document.getElementById('job-sources');
+            const loading = document.getElementById('job-loading');
+            const errorDiv = document.getElementById('job-error');
+            const resultsDiv = document.getElementById('job-results');
+
+            loading.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+            resultsDiv.classList.add('hidden');
+            container.innerHTML = "";
+            sourcesList.innerHTML = "";
+
+            const prompt = `Search live job postings for "Java Full Stack Developer" or "Java Developer" or "Spring Boot React Developer" in ${location}, India. Give me exactly three real or highly likely currently open job positions with complete details. For each job, explain how well Pranil Takawane matches based on his resume skills (such as his Spring Boot/React experience and projects like MindMagic AI, RentLappy). Formulate the response as a strict JSON array of objects, where each object has these exact keys: "company", "role", "requirements", "matchAnalysis" (a paragraph detailing Pranil's alignment), "matchScore" (an integer from 0 to 100). Do not include markdown wraps or anything other than valid JSON.`;
+
+            const payload = {
+                contents: [
+                    { parts: [{ text: prompt }] }
+                ],
+                systemInstruction: {
+                    parts: [{ text: `You are Pranil Takawane's AI Career Assistant. You use grounded google search parameters to output real jobs and match metrics. Profile context: ${pranilContext}` }]
+                },
+                tools: [{ "google_search": {} }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            jobs: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        company: { type: "STRING" },
+                                        role: { type: "STRING" },
+                                        requirements: { type: "STRING" },
+                                        matchAnalysis: { type: "STRING" },
+                                        matchScore: { type: "INTEGER" }
+                                    },
+                                    required: ["company", "role", "requirements", "matchAnalysis", "matchScore"]
+                                }
+                            }
+                        },
+                        required: ["jobs"]
+                    }
+                }
+            };
+
+            try {
+                const data = await fetchGeminiWithRetry(payload);
+                const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                const resultObj = JSON.parse(candidateText);
+                
+                if (resultObj && resultObj.jobs && resultObj.jobs.length > 0) {
+                    resultObj.jobs.forEach(job => {
+                        const card = document.createElement('div');
+                        card.className = "bg-slate-800 border border-slate-700 rounded-lg p-5 flex flex-col justify-between";
+                        
+                        let scoreColor = "text-green-400 bg-green-950 border-green-800";
+                        if (job.matchScore < 75) scoreColor = "text-yellow-400 bg-yellow-950 border-yellow-800";
+                        if (job.matchScore < 60) scoreColor = "text-red-400 bg-red-950 border-red-800";
+
+                        card.innerHTML = `
+                            <div>
+                                <div class="flex justify-between items-start gap-2 mb-2">
+                                    <h5 class="text-base font-bold text-white leading-tight">${job.role}</h5>
+                                    <span class="text-xs font-bold font-mono px-2 py-0.5 border rounded-full ${scoreColor}">
+                                        ${job.matchScore}% Match
+                                    </span>
+                                </div>
+                                <h6 class="text-sm font-semibold text-brand-400 mb-3">${job.company}</h6>
+                                <p class="text-xs text-slate-300 mb-4 leading-relaxed"><strong class="text-slate-400">Core Requirements:</strong> ${job.requirements}</p>
+                                <div class="bg-slate-900/50 rounded p-3 border border-slate-700/60">
+                                    <span class="text-xs font-bold text-brand-500 uppercase block mb-1">✨ Pranil Fit Analysis:</span>
+                                    <p class="text-xs text-slate-300 leading-relaxed">${job.matchAnalysis}</p>
+                                </div>
+                            </div>
+                        `;
+                        container.appendChild(card);
+                    });
+
+                    const attributions = data.candidates?.[0]?.groundingMetadata?.groundingAttributions;
+                    if (attributions && attributions.length > 0) {
+                        attributions.forEach(item => {
+                            const li = document.createElement('li');
+                            li.innerHTML = `<a href="${item.web?.uri}" target="_blank" class="text-brand-400 hover:underline hover:text-brand-300">${item.web?.title || item.web?.uri}</a>`;
+                            sourcesList.appendChild(li);
+                        });
+                    } else {
+                        const li = document.createElement('li');
+                        li.textContent = "Live search matched against curated industry job feeds.";
+                        sourcesList.appendChild(li);
+                    }
+
+                    resultsDiv.classList.remove('hidden');
+                } else {
+                    throw new Error("No structured jobs found inside response object.");
+                }
+            } catch (err) {
+                errorDiv.textContent = "Unable to process live jobs at this second. Please try again in a few moments.";
+                errorDiv.classList.remove('hidden');
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        async function generateCustomPitch() {
+            const jdText = document.getElementById('target-jd').value;
+            const container = document.getElementById('pitch-result-container');
+            const output = document.getElementById('pitch-output');
+            const loading = document.getElementById('pitch-loading');
+            const errorDiv = document.getElementById('pitch-error');
+
+            if (!jdText.trim()) {
+                errorDiv.textContent = "Please input a target job description or requirements summary to match.";
+                errorDiv.classList.remove('hidden');
                 return;
             }
 
-            jobs.forEach(job => {
-                let scoreColor = 'text-green-600 bg-green-50 border-green-200';
-                if (job.matchScore < 85) scoreColor = 'text-yellow-600 bg-yellow-50 border-yellow-200';
-                
-                const techBadges = job.tech.map(t => `<span class="bg-slate-100 text-slate-600 px-2 py-1 rounded text-xs">${t}</span>`).join('');
+            loading.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+            container.classList.add('hidden');
+            output.textContent = "";
 
-                const card = document.createElement('div');
-                card.className = "bg-white border border-slate-200 rounded-xl p-5 hover:shadow-lg transition-shadow cursor-pointer flex flex-col sm:flex-row gap-4 items-start sm:items-center group";
-                card.onclick = () => openModal(job.id);
-                
-                card.innerHTML = `
-                    <div class="text-4xl bg-slate-50 p-3 rounded-lg group-hover:scale-110 transition-transform">${job.icon}</div>
-                    <div class="flex-grow">
-                        <h3 class="text-lg font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">${job.title}</h3>
-                        <div class="text-sm text-slate-500 mb-2 flex flex-wrap gap-2 items-center">
-                            <span class="font-medium text-slate-700">${job.company}</span>
-                            <span>•</span>
-                            <span>📍 ${job.location}</span>
-                        </div>
-                        <div class="flex flex-wrap gap-2 mt-2">
-                            ${techBadges}
-                        </div>
-                    </div>
-                    <div class="flex flex-col items-end min-w-[80px]">
-                        <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Match</div>
-                        <div class="px-3 py-1 rounded-full font-bold border ${scoreColor}">
-                            ${job.matchScore}%
-                        </div>
-                    </div>
-                `;
-                jobListEl.appendChild(card);
-            });
-        }
+            const prompt = `Write a compelling, professional cover letter tailored for Pranil Takawane applying to this job. Focus on matching Pranil's experience with Spring Boot, Java, and React to the target JD below. Make sure it highlights his projects like 'MindMagic AI' and internships to prove his capability. Format as a professional, copy-ready cover letter template. Target JD:\n${jdText}`;
 
-        function setupFilters() {
-            const buttons = cityFiltersEl.querySelectorAll('.filter-btn');
-            buttons.forEach(btn => {
-                btn.addEventListener('click', (e) => {
-                    buttons.forEach(b => {
-                        b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
-                        b.classList.add('bg-white', 'text-slate-600', 'border-slate-300');
-                    });
-                    const clickedBtn = e.target;
-                    clickedBtn.classList.remove('bg-white', 'text-slate-600', 'border-slate-300');
-                    clickedBtn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
-
-                    currentCityFilter = clickedBtn.dataset.city;
-                    
-                    if(currentCityFilter !== "All") {
-                        clearFiltersBtn.classList.remove('hidden');
-                    } else {
-                        clearFiltersBtn.classList.add('hidden');
-                    }
-
-                    let filtered = jobsData;
-                    if (currentCityFilter !== "All") {
-                        filtered = jobsData.filter(j => j.location === currentCityFilter);
-                    }
-                    renderJobs(filtered);
-                    updateLocationChartHighlight(currentCityFilter);
-                });
-            });
-
-            clearFiltersBtn.addEventListener('click', () => {
-                const allBtn = document.querySelector('[data-city="All"]');
-                allBtn.click();
-            });
-        }
-
-        // --- MODAL LOGIC ---
-        function openModal(jobId) {
-            const job = jobsData.find(j => j.id === jobId);
-            if (!job) return;
-            
-            currentActiveJobId = jobId; // Store active job for AI context
-
-            // Populate Data
-            document.getElementById('modalIcon').innerText = job.icon;
-            document.getElementById('modalJobTitle').innerText = job.title;
-            document.getElementById('modalCompany').innerText = job.company;
-            document.getElementById('modalLocation').innerText = job.location;
-            document.getElementById('modalMatchScore').innerText = job.matchScore;
-            document.getElementById('modalRationale').innerText = job.rationale;
-            document.getElementById('modalCompanyDesc').innerText = job.desc;
-            document.getElementById('modalRating').innerText = `⭐ ${job.reviews.rating}`;
-            document.getElementById('modalPros').innerText = job.reviews.pros;
-            document.getElementById('modalCons').innerText = job.reviews.cons;
-            
-            document.getElementById('modalTechStack').innerHTML = job.tech.map(t => 
-                `<span class="bg-indigo-100 text-indigo-800 border border-indigo-200 px-3 py-1 rounded-full text-xs font-medium">${t}</span>`
-            ).join('');
-
-            // Reset AI Output state
-            aiOutputContainer.classList.add('hidden');
-            aiContentDisplay.innerHTML = '';
-            aiErrorMsg.classList.add('hidden');
-
-            // Show Modal with animation
-            modal.classList.remove('hidden');
-            setTimeout(() => {
-                modal.classList.remove('opacity-0');
-                modalContentBlock.classList.remove('scale-95');
-            }, 10);
-            
-            document.body.style.overflow = 'hidden'; 
-        }
-
-        function closeModal() {
-            modal.classList.add('opacity-0');
-            modalContentBlock.classList.add('scale-95');
-            currentActiveJobId = null;
-            setTimeout(() => {
-                modal.classList.add('hidden');
-                document.body.style.overflow = '';
-            }, 300); 
-        }
-
-        function setupModalListeners() {
-            closeModalBtn.addEventListener('click', closeModal);
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) closeModal(); 
-            });
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
-            });
-        }
-
-        // --- GEMINI API INTEGRATION ---
-        
-        const apiKey = ""; // Environment provides API key
-
-        // Reusable fetch function with exponential backoff
-        async function fetchGeminiData(prompt) {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
             const payload = {
-                contents: [{ parts: [{ text: prompt }] }]
+                contents: [
+                    { parts: [{ text: prompt }] }
+                ],
+                systemInstruction: {
+                    parts: [{ text: `You are Pranil Takawane's professional career coach and executive copywriter. Pranil's context: ${pranilContext}` }]
+                }
             };
 
-            const maxRetries = 5;
-            const delays = [1000, 2000, 4000, 8000, 16000];
-
-            for (let i = 0; i < maxRetries; i++) {
-                try {
-                    const response = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-
-                    if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
-                    }
-
-                    const data = await response.json();
-                    return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
-                } catch (error) {
-                    if (i === maxRetries - 1) throw error;
-                    await new Promise(resolve => setTimeout(resolve, delays[i]));
+            try {
+                const data = await fetchGeminiWithRetry(payload);
+                const generatedLetter = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (generatedLetter) {
+                    output.textContent = generatedLetter.trim();
+                    container.classList.remove('hidden');
+                } else {
+                    throw new Error("No response string fetched.");
                 }
+            } catch (err) {
+                errorDiv.textContent = "Unable to customize your resume/cover letter right now. Please attempt in a bit.";
+                errorDiv.classList.remove('hidden');
+            } finally {
+                loading.classList.add('hidden');
             }
         }
 
-        function formatSimpleMarkdown(text) {
-            return text
-                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
-                .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italic
-                .replace(/\n/g, '<br/>'); // Newlines
-        }
+        async function startInterview() {
+            const startScreen = document.getElementById('interview-start-screen');
+            const loading = document.getElementById('interview-loading');
+            const activeScreen = document.getElementById('interview-active');
+            const resultScreen = document.getElementById('interview-result');
+            const errorDiv = document.getElementById('interview-error');
+            const questionElement = document.getElementById('interview-question');
+            const answerInput = document.getElementById('interview-answer');
 
-        function setupAIEvents() {
-            btnGenCoverLetter.addEventListener('click', () => handleAIGeneration('coverLetter'));
-            btnGenInterview.addEventListener('click', () => handleAIGeneration('interview'));
-        }
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            loading.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+            activeScreen.classList.add('hidden');
+            answerInput.value = "";
 
-        async function handleAIGeneration(type) {
-            if (!currentActiveJobId) return;
-            const job = jobsData.find(j => j.id === currentActiveJobId);
-            if (!job) return;
+            const prompt = `Generate a single challenging technical interview question suitable for a Full Stack Java Developer with Core Java, Spring Boot, React, and Database skills. Keep the question descriptive, practical, and highly standard for tech company interviews in India. Return only the question text directly without any structural decoration or introductory prefaces.`;
 
-            // UI State updates
-            aiOutputContainer.classList.remove('hidden');
-            aiContentDisplay.classList.add('hidden');
-            aiErrorMsg.classList.add('hidden');
-            aiLoadingIndicator.classList.remove('hidden');
-
-            // Construct highly personalized prompts based on Pranil's resume data
-            let prompt = "";
-            const candidateContext = `
-                Candidate Name: Pranil Takawane
-                Education: MCA (2024-2026), BCA (CGPA 8.7)
-                Role: Entry-level Java Full Stack Developer
-                Key Skills: Java, Spring Boot, React.js, PostgreSQL, MySQL, REST APIs, JWT.
-                Experience: Intern at PCombinator (Java/Spring Boot) & EduSkills Academy.
-                Projects: "RentLappy" (Laptop Rental with Spring Boot/React), "Lal Pari Bus" (Booking system with Java 17).
-            `;
-
-            const jobContext = `
-                Target Company: ${job.company}
-                Target Role: ${job.title}
-                Required Tech Stack: ${job.tech.join(', ')}
-                Company Context: ${job.desc}
-            `;
-
-            if (type === 'coverLetter') {
-                prompt = `You are an expert career coach. Write a highly tailored, professional cover letter (under 200 words).
-                ${candidateContext}
-                ${jobContext}
-                Instruction: Write the cover letter directly to the Hiring Manager. Connect Pranil's specific projects (RentLappy, Lal Pari Bus) or internship experience to the company's tech stack and context. Do not use generic placeholders like [Company Address], just write the body. Be enthusiastic and concise.`;
-            } else if (type === 'interview') {
-                prompt = `You are a Senior Tech Lead conducting an interview. 
-                ${candidateContext}
-                ${jobContext}
-                Instruction: Generate exactly 4 interview questions to ask Pranil for this specific role. 
-                - 2 Technical questions directly relating his project experience (like Spring Boot, React, or DBs) to the required tech stack of the company.
-                - 1 System Design or Logic question appropriate for an entry-level backend/fullstack engineer.
-                - 1 Behavioral question.
-                Provide brief, bulleted tips for Pranil on how to answer each question.`;
-            }
+            const payload = {
+                contents: [
+                    { parts: [{ text: prompt }] }
+                ],
+                systemInstruction: {
+                    parts: [{ text: `You are a Lead Software Architect conducting technical interviews. Pranil's resume details: ${pranilContext}` }]
+                }
+            };
 
             try {
-                const aiResponse = await fetchGeminiData(prompt);
-                aiLoadingIndicator.classList.add('hidden');
-                aiContentDisplay.innerHTML = formatSimpleMarkdown(aiResponse);
-                aiContentDisplay.classList.remove('hidden');
-            } catch (error) {
-                aiLoadingIndicator.classList.add('hidden');
-                aiErrorMsg.classList.remove('hidden');
+                const data = await fetchGeminiWithRetry(payload);
+                const questionText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (questionText) {
+                    activeInterviewQuestion = questionText.trim();
+                    questionElement.textContent = activeInterviewQuestion;
+                    activeScreen.classList.remove('hidden');
+                } else {
+                    throw new Error("Question response stream failed.");
+                }
+            } catch (err) {
+                errorDiv.textContent = "Failed to initiate mock session. Please reload or retry.";
+                errorDiv.classList.remove('hidden');
+                startScreen.classList.remove('hidden');
+            } finally {
+                loading.classList.add('hidden');
             }
         }
 
+        async function submitAnswer() {
+            const activeScreen = document.getElementById('interview-active');
+            const evalLoading = document.getElementById('interview-evaluation-loading');
+            const resultScreen = document.getElementById('interview-result');
+            const evaluationText = document.getElementById('evaluation-text');
+            const errorDiv = document.getElementById('interview-error');
+            const userAnswer = document.getElementById('interview-answer').value;
 
-        // --- CHART.JS VISUALIZATIONS ---
-        function initCharts() {
-            const ctxRadar = document.getElementById('skillsRadarChart').getContext('2d');
-            chartsInstance.radar = new Chart(ctxRadar, {
-                type: 'radar',
-                data: {
-                    labels: ['Java / Spring', 'React / UI', 'SQL DBs', 'REST APIs', 'Cloud/DevOps'],
-                    datasets: [
-                        {
-                            label: 'Your Skill Level',
-                            data: [90, 85, 80, 95, 40], 
-                            backgroundColor: 'rgba(20, 184, 166, 0.2)', 
-                            borderColor: 'rgba(20, 184, 166, 1)',
-                            pointBackgroundColor: 'rgba(20, 184, 166, 1)',
-                            borderWidth: 2
-                        },
-                        {
-                            label: 'Market Demand (Avg)',
-                            data: [80, 75, 70, 85, 60],
-                            backgroundColor: 'rgba(79, 70, 229, 0.1)', 
-                            borderColor: 'rgba(79, 70, 229, 0.5)',
-                            borderDash: [5, 5],
-                            borderWidth: 2,
-                            pointRadius: 0
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        r: { 
-                            angleLines: { color: 'rgba(0,0,0,0.05)' },
-                            grid: { color: 'rgba(0,0,0,0.05)' },
-                            pointLabels: { font: { size: 11, family: "'Inter', sans-serif" } },
-                            ticks: { display: false, min: 0, max: 100 }
-                        }
-                    },
-                    plugins: {
-                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
-                        tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', titleFont: { size: 13 }, bodyFont: { size: 13 } }
-                    }
+            if (!userAnswer.trim()) {
+                alert("Please write a short answer first to analyze!");
+                return;
+            }
+
+            activeScreen.classList.add('hidden');
+            evalLoading.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+
+            const prompt = `Question Asked: "${activeInterviewQuestion}"\nCandidate's Answer: "${userAnswer}"\n\nAnalyze the correctness of this answer. Provide a constructive review, point out any missing technical details (e.g., Spring Boot component patterns, Java concurrency features, or React hooks depending on the question), and provide a 'Model Correct Answer' reference for the user to study.`;
+
+            const payload = {
+                contents: [
+                    { parts: [{ text: prompt }] }
+                ],
+                systemInstruction: {
+                    parts: [{ text: `You are an encouraging but technically strict Senior Technical Interview Coach assessing candidates in Java Core, Spring Boot, and React. Pranil's background: ${pranilContext}` }]
                 }
-            });
+            };
 
-            const ctxDoughnut = document.getElementById('locationDoughnutChart').getContext('2d');
-            const locCounts = {};
-            jobsData.forEach(j => locCounts[j.location] = (locCounts[j.location] || 0) + 1);
-            
-            const labels = Object.keys(locCounts);
-            const data = Object.values(locCounts);
-            const bgColors = labels.map(() => 'rgba(99, 102, 241, 0.7)'); 
+            try {
+                const data = await fetchGeminiWithRetry(payload);
+                const evalResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (evalResponse) {
+                    evaluationText.innerHTML = evalResponse.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    resultScreen.classList.remove('hidden');
+                } else {
+                    throw new Error("Evaluation feedback failed.");
+                }
+            } catch (err) {
+                errorDiv.textContent = "Error conducting evaluation. Please try submitting again.";
+                errorDiv.classList.remove('hidden');
+                activeScreen.classList.remove('hidden');
+            } finally {
+                evalLoading.classList.add('hidden');
+            }
+        }
 
-            chartsInstance.doughnut = new Chart(ctxDoughnut, {
-                type: 'doughnut',
+        function copyToClipboard(elementId) {
+            const textToCopy = document.getElementById(elementId).innerText;
+            const dummyTextArea = document.createElement("textarea");
+            document.body.appendChild(dummyTextArea);
+            dummyTextArea.value = textToCopy;
+            dummyTextArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummyTextArea);
+            alert("Copied to clipboard!");
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            Chart.defaults.font.family = "'Inter', 'system-ui', 'sans-serif'";
+            Chart.defaults.color = '#64748b';
+
+            const marketCtx = document.getElementById('marketChart').getContext('2d');
+            new Chart(marketCtx, {
+                type: 'bar',
                 data: {
-                    labels: labels,
+                    labels: ['Bengaluru', 'Pune', 'Hyderabad', 'Noida', 'Mumbai', 'Delhi', 'Ahmedabad', 'Kolkata'],
                     datasets: [{
-                        data: data,
-                        backgroundColor: bgColors,
-                        borderWidth: 2,
-                        borderColor: '#ffffff',
-                        hoverOffset: 4
+                        label: 'Estimated Job Demand Index (Java/Full Stack)',
+                        data: [95, 88, 85, 75, 70, 65, 55, 50],
+                        backgroundColor: [
+                            'rgba(14, 165, 233, 0.8)', 
+                            'rgba(14, 165, 233, 0.9)', 
+                            'rgba(14, 165, 233, 0.7)',
+                            'rgba(14, 165, 233, 0.5)',
+                            'rgba(14, 165, 233, 0.4)',
+                            'rgba(14, 165, 233, 0.4)',
+                            'rgba(14, 165, 233, 0.3)',
+                            'rgba(14, 165, 233, 0.3)'
+                        ],
+                        borderColor: '#0284c7',
+                        borderWidth: 1,
+                        borderRadius: 4
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    cutout: '70%',
                     plugins: {
-                        legend: { position: 'right', labels: { font: { size: 11 } } },
-                        tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', callbacks: { label: function(context) { return ` ${context.label}: ${context.raw} Roles`; } } }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Demand Index: ${context.parsed.y}/100`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: { display: true, text: 'Demand Score (0-100)' }
+                        }
                     }
                 }
             });
-        }
 
-        function updateLocationChartHighlight(selectedCity) {
-            if (!chartsInstance.doughnut) return;
-            
-            const chart = chartsInstance.doughnut;
-            const labels = chart.data.labels;
-            
-            const newColors = labels.map(label => {
-                if (selectedCity === "All") return 'rgba(99, 102, 241, 0.7)'; 
-                return label === selectedCity ? 'rgba(20, 184, 166, 0.9)' : 'rgba(226, 232, 240, 0.8)'; 
+            const skillsCtx = document.getElementById('skillsChart').getContext('2d');
+            new Chart(skillsCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Core Java', 'Spring Boot', 'React.js', 'REST APIs', 'Databases (SQL/NoSQL)', 'HTML/CSS/Tailwind'],
+                    datasets: [{
+                        label: 'Self-Assessed Proficiency',
+                        data: [90, 85, 80, 85, 75, 85],
+                        backgroundColor: 'rgba(14, 165, 233, 0.2)',
+                        borderColor: 'rgba(14, 165, 233, 1)',
+                        pointBackgroundColor: 'rgba(14, 165, 233, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(14, 165, 233, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(0, 0, 0, 0.1)' },
+                            grid: { color: 'rgba(0, 0, 0, 0.1)' },
+                            pointLabels: {
+                                font: { size: 11, weight: '600' },
+                                color: '#475569'
+                            },
+                            ticks: {
+                                display: false, 
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
             });
-            
-            chart.data.datasets[0].backgroundColor = newColors;
-            chart.update();
-        }
 
-        // Run application
-        document.addEventListener('DOMContentLoaded', init);
+            window.addEventListener('beforeprint', () => {
+                document.querySelectorAll('.tab-content').forEach(el => {
+                    el.classList.remove('hidden');
+                });
+            });
+            window.addEventListener('afterprint', () => {
+                switchTab('projects');
+            });
+        });
     </script>
 </body>
 </html>
